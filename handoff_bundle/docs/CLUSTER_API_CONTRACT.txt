@@ -1,0 +1,17 @@
+Cluster API front door (mTLS):
+  https://<HOST>:9443
+
+Client certs (provide these to JumpServer runtime):
+  pki/jumpserver-client.crt
+  pki/jumpserver-client.key
+  pki/cluster-root-ca.crt
+
+Endpoints:
+  GET    /id
+  GET    /peers
+  POST   /pins/<CID>
+  GET    /pins/<CID>
+  DELETE /pins/<CID>
+
+Example:
+  BASE_URL=https://<HOST>:9443 ./jumpserver_api.sh id

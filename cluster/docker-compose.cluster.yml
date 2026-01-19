@@ -1,0 +1,111 @@
+services:
+  # --- BOOTSTRAP PEER ---
+  cluster-court:
+    image: ipfs/ipfs-cluster:latest
+    container_name: cluster-court
+    env_file: [./.env]
+    environment:
+      CLUSTER_SECRET: ${CLUSTER_SECRET}
+
+      # Attach to local Kubo API
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs-court/tcp/5001
+
+      # Consensus
+      CLUSTER_CONSENSUS: raft
+
+      # Replication policy (RF=2)
+      CLUSTER_REPLICATION_FACTOR_MIN: "2"
+      CLUSTER_REPLICATION_FACTOR_MAX: "2"
+
+      # Allow repinning/reallocation on failures
+      CLUSTER_DISABLE_REPINNING: "false"
+
+      # IMPORTANT: expose REST API on all interfaces so nginx can reach it
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+
+      # Keep swarm on 9096 (defaults are fine, but we pin explicitly)
+      CLUSTER_LISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9096
+    volumes:
+      - cluster_court:/data/ipfs-cluster
+    networks: [compose_storage-net]
+
+  # --- JOINERS (bootstrap into cluster-court) ---
+  cluster-lab:
+    image: ipfs/ipfs-cluster:latest
+    container_name: cluster-lab
+    env_file: [./.env]
+    environment:
+      CLUSTER_SECRET: ${CLUSTER_SECRET}
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs-lab/tcp/5001
+      CLUSTER_CONSENSUS: raft
+      CLUSTER_REPLICATION_FACTOR_MIN: "2"
+      CLUSTER_REPLICATION_FACTOR_MAX: "2"
+      CLUSTER_DISABLE_REPINNING: "false"
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_LISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9096
+      # Bootstrap written dynamically by script into .env as CLUSTER_BOOTSTRAP_ADDR
+      CLUSTER_BOOTSTRAP: ${CLUSTER_BOOTSTRAP_ADDR}
+    volumes:
+      - cluster_lab:/data/ipfs-cluster
+    networks: [compose_storage-net]
+    depends_on: [cluster-court]
+
+  cluster-redundant:
+    image: ipfs/ipfs-cluster:latest
+    container_name: cluster-redundant
+    env_file: [./.env]
+    environment:
+      CLUSTER_SECRET: ${CLUSTER_SECRET}
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs-redundant/tcp/5001
+      CLUSTER_CONSENSUS: raft
+      CLUSTER_REPLICATION_FACTOR_MIN: "2"
+      CLUSTER_REPLICATION_FACTOR_MAX: "2"
+      CLUSTER_DISABLE_REPINNING: "false"
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_LISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9096
+      CLUSTER_BOOTSTRAP: ${CLUSTER_BOOTSTRAP_ADDR}
+    volumes:
+      - cluster_redundant:/data/ipfs-cluster
+    networks: [compose_storage-net]
+    depends_on: [cluster-court]
+
+  cluster-replica:
+    image: ipfs/ipfs-cluster:latest
+    container_name: cluster-replica
+    env_file: [./.env]
+    environment:
+      CLUSTER_SECRET: ${CLUSTER_SECRET}
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs-replica/tcp/5001
+      CLUSTER_CONSENSUS: raft
+      CLUSTER_REPLICATION_FACTOR_MIN: "2"
+      CLUSTER_REPLICATION_FACTOR_MAX: "2"
+      CLUSTER_DISABLE_REPINNING: "false"
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_LISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9096
+      CLUSTER_BOOTSTRAP: ${CLUSTER_BOOTSTRAP_ADDR}
+    volumes:
+      - cluster_replica:/data/ipfs-cluster
+    networks: [compose_storage-net]
+    depends_on: [cluster-court]
+
+  # mTLS front door (JumpServer will call this)
+  cluster-gateway:
+    image: nginx:alpine
+    container_name: cluster-gateway
+    depends_on: [cluster-court]
+    volumes:
+      - ../cluster/pki:/etc/nginx/pki:ro
+      - ../nginx/cluster-gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "9443:443"
+    networks: [compose_storage-net]
+
+volumes:
+  cluster_court:
+  cluster_lab:
+  cluster_redundant:
+  cluster_replica:
+
+networks:
+  compose_storage-net:
+    external: true

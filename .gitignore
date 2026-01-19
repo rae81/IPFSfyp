@@ -1,0 +1,4 @@
+# ---- RUNTIME STATE (DO NOT COMMIT) ----
+cluster/**/ipfs/
+cluster/**/cluster/
+staging/*

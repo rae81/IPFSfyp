@@ -1,0 +1,41 @@
+events {}
+
+http {
+  client_max_body_size 0;
+
+  proxy_request_buffering off;
+  proxy_buffering off;
+  proxy_http_version 1.1;
+  proxy_set_header Connection "";
+
+  server {
+    listen 9443 ssl;
+
+    ssl_certificate     /etc/nginx/certs/cluster-api-server.crt;
+    ssl_certificate_key /etc/nginx/certs/cluster-api-server.key;
+
+    # mTLS
+    ssl_client_certificate /etc/nginx/certs/storage-root-ca.crt;
+    ssl_verify_client on;
+
+    # --- SAFE READ ENDPOINTS ---
+    location = /health { proxy_pass http://ipfs-cluster-lab:9094; }
+    location = /id     { proxy_pass http://ipfs-cluster-lab:9094; }
+    location = /peers  { proxy_pass http://ipfs-cluster-lab:9094; }
+
+    # List pins (GET only)
+    location = /pins {
+      limit_except GET { deny all; }
+      proxy_pass http://ipfs-cluster-lab:9094;
+    }
+
+    # Pin status / add / remove on a specific CID
+    location ~ ^/pins/[A-Za-z0-9]+$ {
+      limit_except GET POST DELETE { deny all; }
+      proxy_pass http://ipfs-cluster-lab:9094;
+    }
+
+    # Default deny (anything else)
+    location / { return 403; }
+  }
+}

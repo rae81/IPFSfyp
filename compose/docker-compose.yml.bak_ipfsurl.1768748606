@@ -1,0 +1,190 @@
+services:
+  # --------------------------
+  # IPFS Kubo nodes (data plane)
+  # --------------------------
+  ipfs-lab:
+    image: kubo-private:latest
+    container_name: ipfs-lab
+    entrypoint: ["/bin/sh", "/usr/local/bin/dynamic-start.sh"]
+    environment:
+      - NODE_NAME=ipfs-lab
+      - REPO_PATH=/data/ipfs
+      - RESERVE_PCT=30
+      - MIN_FREE_GB=20
+    volumes:
+      - ../cluster/node-lab/ipfs:/data/ipfs
+      - ../staging:/staging
+    networks: [storage-net]
+
+  ipfs-court:
+    image: kubo-private:latest
+    container_name: ipfs-court
+    entrypoint: ["/bin/sh", "/usr/local/bin/dynamic-start.sh"]
+    environment:
+      - NODE_NAME=ipfs-court
+      - REPO_PATH=/data/ipfs
+      - RESERVE_PCT=30
+      - MIN_FREE_GB=20
+    volumes:
+      - ../cluster/node-court/ipfs:/data/ipfs
+    networks: [storage-net]
+
+  ipfs-redundant:
+    image: kubo-private:latest
+    container_name: ipfs-redundant
+    entrypoint: ["/bin/sh", "/usr/local/bin/dynamic-start.sh"]
+    environment:
+      - NODE_NAME=ipfs-redundant
+      - REPO_PATH=/data/ipfs
+      - RESERVE_PCT=30
+      - MIN_FREE_GB=20
+    volumes:
+      - ../cluster/node-redundant/ipfs:/data/ipfs
+    networks: [storage-net]
+
+  ipfs-replica:
+    image: kubo-private:latest
+    container_name: ipfs-replica
+    entrypoint: ["/bin/sh", "/usr/local/bin/dynamic-start.sh"]
+    environment:
+      - NODE_NAME=ipfs-replica
+      - REPO_PATH=/data/ipfs
+      - RESERVE_PCT=30
+      - MIN_FREE_GB=20
+    volumes:
+      - ../cluster/node-replica/ipfs:/data/ipfs
+    networks: [storage-net]
+
+  # --------------------------
+  # Storage Gateway (control ingress for IPFS API)
+  # JumpServer -> mTLS -> Nginx -> IPFS API
+  # --------------------------
+  storage-gateway:
+    image: nginx:alpine
+    container_name: storage-gateway
+    depends_on:
+      - ipfs-lab
+    ports:
+      - "127.0.0.1:8443:8443"   
+    volumes:
+      - ../gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../ca/out/storage-root-ca.crt:/etc/nginx/certs/storage-root-ca.crt:ro
+      - ../cluster/pki/cluster-root-ca.crt:/etc/nginx/certs/cluster-root-ca.crt:ro
+      - ../ca/out/ipfs-api-server.crt:/etc/nginx/certs/ipfs-api-server.crt:ro
+      - ../ca/out/ipfs-api-server.key:/etc/nginx/certs/ipfs-api-server.key:ro
+    networks: [storage-net]
+
+  ipfs-cluster-lab:
+    image: ipfs/ipfs-cluster:latest
+    container_name: ipfs-cluster-lab
+    depends_on: [ipfs-lab]
+    environment:
+      CLUSTER_SECRET: "a40a67658b27158d1965a29c29a76fe0542d4170bd43b36821568b55fc59c8a4"
+      CLUSTER_PEERNAME: "cluster-lab"
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs-lab/tcp/5001
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_REPLICATION_FACTOR_MIN: "3"
+      CLUSTER_REPLICATION_FACTOR_MAX: "3"
+    volumes:
+      - ../cluster/node-lab/cluster:/data/ipfs-cluster
+    networks: [storage-net]
+
+  ipfs-cluster-court:
+    image: ipfs/ipfs-cluster:latest
+    container_name: ipfs-cluster-court
+    depends_on: [ipfs-court]
+    environment:
+      CLUSTER_SECRET: "a40a67658b27158d1965a29c29a76fe0542d4170bd43b36821568b55fc59c8a4"
+      CLUSTER_PEERNAME: "cluster-court"
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs-court/tcp/5001
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_REPLICATION_FACTOR_MIN: "3"
+      CLUSTER_REPLICATION_FACTOR_MAX: "3"
+      CLUSTER_BOOTSTRAP: /dns4/ipfs-cluster-lab/tcp/9096/ipfs/12D3KooWPCC9NuTMTpbNW2EXFeTPvCoNJzJjXWsx9FMycJqkACf9
+    volumes:
+      - ../cluster/node-court/cluster:/data/ipfs-cluster
+    networks: [storage-net]
+
+  ipfs-cluster-redundant:
+    image: ipfs/ipfs-cluster:latest
+    container_name: ipfs-cluster-redundant
+    depends_on: [ipfs-redundant]
+    environment:
+      CLUSTER_SECRET: "a40a67658b27158d1965a29c29a76fe0542d4170bd43b36821568b55fc59c8a4"
+      CLUSTER_PEERNAME: "cluster-redundant"
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs-redundant/tcp/5001
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_REPLICATION_FACTOR_MIN: "3"
+      CLUSTER_REPLICATION_FACTOR_MAX: "3"
+      CLUSTER_BOOTSTRAP: /dns4/ipfs-cluster-lab/tcp/9096/ipfs/12D3KooWPCC9NuTMTpbNW2EXFeTPvCoNJzJjXWsx9FMycJqkACf9
+    volumes:
+      - ../cluster/node-redundant/cluster:/data/ipfs-cluster
+    networks: [storage-net]
+
+  ipfs-cluster-replica:
+    image: ipfs/ipfs-cluster:latest
+    container_name: ipfs-cluster-replica
+    depends_on: [ipfs-replica]
+    environment:
+      CLUSTER_SECRET: "a40a67658b27158d1965a29c29a76fe0542d4170bd43b36821568b55fc59c8a4"
+      CLUSTER_PEERNAME: "cluster-replica"
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs-replica/tcp/5001
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_REPLICATION_FACTOR_MIN: "3"
+      CLUSTER_REPLICATION_FACTOR_MAX: "3"
+      CLUSTER_BOOTSTRAP: /dns4/ipfs-cluster-lab/tcp/9096/ipfs/12D3KooWPCC9NuTMTpbNW2EXFeTPvCoNJzJjXWsx9FMycJqkACf9
+    volumes:
+      - ../cluster/node-replica/cluster:/data/ipfs-cluster
+    networks: [storage-net]
+  # --------------------------
+  # Cluster API Gateway (control ingress for Cluster REST API)
+  # JumpServer -> mTLS -> Nginx -> IPFS Cluster REST API (9094)
+  # --------------------------
+  cluster-gateway:
+    image: nginx:alpine
+    container_name: cluster-gateway
+    depends_on:
+      - ipfs-cluster-lab
+    ports:
+      - "127.0.0.1:9443:9443"   
+    volumes:
+      - ../cluster_api_gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../ca/out/storage-root-ca.crt:/etc/nginx/certs/storage-root-ca.crt:ro
+      - ../cluster/pki/cluster-root-ca.crt:/etc/nginx/certs/cluster-root-ca.crt:ro
+      - ../ca/out/cluster-gateway/cluster-api-server.crt:/etc/nginx/certs/cluster-api-server.crt:ro
+      - ../ca/out/cluster-gateway/cluster-api-server.key:/etc/nginx/certs/cluster-api-server.key:ro
+    networks: [storage-net]
+
+  uploader:
+    build: ../uploader
+    container_name: uploader
+    environment:
+      - STAGING_DIR=/staging
+      - IPFS_CONTAINER=ipfs-lab
+      - CLUSTER_GATEWAY_URL=https://cluster-gateway:9443
+      - MTLS_CA=/certs/storage-root-ca.crt
+      - MTLS_CERT=/certs/jumpserver-client.crt
+      - MTLS_KEY=/certs/jumpserver-client.key
+      - CHUNK_SIZE_BYTES=503316480
+      - DISK_HEADROOM_RATIO=1.20
+      - API_TOKEN=e9ff1ef4e60b6f613e9bff3fcd76f41b832883981b8fd20d
+    volumes:
+      - ../staging:/staging
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../ca/out:/certs:ro
+    ports:
+      - "127.0.0.1:18000:8000"
+    depends_on:
+      - ipfs-lab
+      - cluster-gateway
+    networks: [storage-net]
+
+networks:
+  storage-net:
+    driver: bridge
+
+  # --------------------------
+  # IPFS Cluster (control plane)
+  # Ensures pin replication across nodes (RF=3)
+  # --------------------------
+

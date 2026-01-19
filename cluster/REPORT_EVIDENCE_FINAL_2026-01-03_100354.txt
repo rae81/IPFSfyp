@@ -1,0 +1,208 @@
+=== [A] Containers ===
+NAMES               STATUS                  PORTS
+cluster-redundant   Up 2 minutes            9094-9096/tcp
+cluster-replica     Up 2 minutes            9094-9096/tcp
+cluster-lab         Up 21 seconds           9094-9096/tcp
+cluster-gateway     Up 2 minutes            80/tcp, 0.0.0.0:9443->443/tcp, [::]:9443->443/tcp
+cluster-court       Up 2 minutes            9094-9096/tcp
+storage-gateway     Up 4 hours              80/tcp, 0.0.0.0:8443->8443/tcp, :::8443->8443/tcp
+ipfs-redundant      Up 21 hours (healthy)   4001/tcp, 5001/tcp, 8080-8081/tcp, 4001/udp
+ipfs-lab            Up 21 hours (healthy)   4001/tcp, 5001/tcp, 8080-8081/tcp, 4001/udp
+ipfs-court          Up 21 hours (healthy)   4001/tcp, 5001/tcp, 8080-8081/tcp, 4001/udp
+ipfs-replica        Up 21 hours (healthy)   4001/tcp, 5001/tcp, 8080-8081/tcp, 4001/udp
+
+=== [B] Cluster sees peers ===
+12D3KooWMcPxSDX9wC7f67GdvXYgjDTGXQnAt8KN6b74ZCPsR8q8 | df32da03e63a | Sees 3 other peers
+  > Addresses:
+    - /ip4/127.0.0.1/tcp/9096/p2p/12D3KooWMcPxSDX9wC7f67GdvXYgjDTGXQnAt8KN6b74ZCPsR8q8
+    - /ip4/172.18.0.7/tcp/9096/p2p/12D3KooWMcPxSDX9wC7f67GdvXYgjDTGXQnAt8KN6b74ZCPsR8q8
+  > IPFS: 12D3KooWPTppmWNgTpPG7kiJKLwdBVUcegtUxFiEJF3q2DFFgTNE
+    - /ip4/127.0.0.1/tcp/4001/p2p/12D3KooWPTppmWNgTpPG7kiJKLwdBVUcegtUxFiEJF3q2DFFgTNE
+    - /ip4/172.18.0.3/tcp/4001/p2p/12D3KooWPTppmWNgTpPG7kiJKLwdBVUcegtUxFiEJF3q2DFFgTNE
+    - /ip6/::1/tcp/4001/p2p/12D3KooWPTppmWNgTpPG7kiJKLwdBVUcegtUxFiEJF3q2DFFgTNE
+
+=== [C] mTLS negative test (no cert must be 401) ===
+HTTP 401
+
+=== [D] mTLS positive test (must be 200) ===
+HTTP 200
+
+=== [E] RF=2 pin test ===
+CID=QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc
+QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc:
+    > 5e3e9bf5bb7b         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+    > a748c2257be1         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+    > e33e3f4aa083         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+    > df32da03e63a         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc:
+    > 5e3e9bf5bb7b         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+    > a748c2257be1         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+    > e33e3f4aa083         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+    > df32da03e63a         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+
+=== [F] Failover evidence (stop one peer, still retrievable) ===
+QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc:
+    > 5e3e9bf5bb7b         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+    > a748c2257be1         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+    > e33e3f4aa083         : CLUSTER_ERROR: failed to dial: context deadline exceeded | 2026-01-03T15:04:01.09310747Z | Attempts: 0 | Priority: false
+    > df32da03e63a         : PINNED | 2026-01-03T15:03:55Z | Attempts: 0 | Priority: false
+rf2 evidence Sat Jan  3 10:03:54 AM EST 2026
+
+=== [G] Last 30 lines of logs ===
+--- cluster-court ---
+
+2026-01-03T15:03:22.765Z	INFO	restapilog	common/api.go:111	127.0.0.1 - - [03/Jan/2026:15:03:22 +0000] "GET /pins/QmekLu8KWsm7FMfbafeW5m9HpKMHhTqZNWsSfqyQ1VwVY5?local=false HTTP/1.1" 200 1615
+
+2026-01-03T15:03:22.847Z	INFO	restapilog	common/api.go:111	127.0.0.1 - - [03/Jan/2026:15:03:22 +0000] "GET /pins/QmekLu8KWsm7FMfbafeW5m9HpKMHhTqZNWsSfqyQ1VwVY5?local=false HTTP/1.1" 200 1615
+
+2026-01-03T15:03:33.526Z	ERROR	cluster	ipfs-cluster/cluster.go:2022	12D3KooWMcPxSDX9wC7f67GdvXYgjDTGXQnAt8KN6b74ZCPsR8q8: error in broadcast response from 12D3KooWGgWTaCAM8xQx62yg3xU3hKRXxQSFFAEqeqAg7oUAuHky: failed to dial: context deadline exceeded 
+2026-01-03T15:03:33.526Z	INFO	restapilog	common/api.go:111	127.0.0.1 - - [03/Jan/2026:15:03:27 +0000] "GET /pins/QmekLu8KWsm7FMfbafeW5m9HpKMHhTqZNWsSfqyQ1VwVY5?local=false HTTP/1.1" 200 1673
+
+2026-01-03T15:03:43.257Z	INFO	cluster	ipfs-cluster/cluster.go:638	reconnected to 12D3KooWGgWTaCAM8xQx62yg3xU3hKRXxQSFFAEqeqAg7oUAuHky
+2026-01-03T15:03:54.568Z	INFO	cluster	ipfs-cluster/cluster.go:1642	pinning Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz everywhere:
+2026-01-03T15:03:54.568Z	INFO	crdt	crdt/consensus.go:245	new pin added: Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz
+2026-01-03T15:03:54.569Z	INFO	restapilog	common/api.go:111	172.18.0.8 - - [03/Jan/2026:15:03:54 +0000] "POST /pins/Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz HTTP/1.0" 200 370
+
+2026-01-03T15:03:54.598Z	INFO	restapilog	common/api.go:111	172.18.0.8 - - [03/Jan/2026:15:03:54 +0000] "GET /pins/Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz HTTP/1.0" 200 1615
+
+2026-01-03T15:03:54.863Z	INFO	restapilog	common/api.go:111	127.0.0.1 - - [03/Jan/2026:15:03:54 +0000] "GET /id HTTP/1.1" 200 1258
+
+2026-01-03T15:03:54.887Z	INFO	restapilog	common/api.go:111	172.18.0.8 - - [03/Jan/2026:15:03:54 +0000] "GET /id HTTP/1.0" 200 1258
+
+2026-01-03T15:03:55.077Z	INFO	cluster	ipfs-cluster/cluster.go:1642	pinning QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc everywhere:
+2026-01-03T15:03:55.078Z	INFO	crdt	crdt/consensus.go:245	new pin added: QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc
+2026-01-03T15:03:55.079Z	INFO	restapilog	common/api.go:111	127.0.0.1 - - [03/Jan/2026:15:03:55 +0000] "POST /pins/ipfs/QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc?mode=recursive&name=&replication-max=0&replication-min=0&shard-size=0&user-allocations= HTTP/1.1" 200 370
+
+2026-01-03T15:03:56.092Z	INFO	restapilog	common/api.go:111	127.0.0.1 - - [03/Jan/2026:15:03:56 +0000] "GET /pins/QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc?local=false HTTP/1.1" 200 1615
+
+2026-01-03T15:03:56.169Z	INFO	restapilog	common/api.go:111	127.0.0.1 - - [03/Jan/2026:15:03:56 +0000] "GET /pins/QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc?local=false HTTP/1.1" 200 1615
+
+2026-01-03T15:04:07.097Z	ERROR	cluster	ipfs-cluster/cluster.go:2022	12D3KooWMcPxSDX9wC7f67GdvXYgjDTGXQnAt8KN6b74ZCPsR8q8: error in broadcast response from 12D3KooWGgWTaCAM8xQx62yg3xU3hKRXxQSFFAEqeqAg7oUAuHky: failed to dial: context deadline exceeded 
+2026-01-03T15:04:07.097Z	INFO	restapilog	common/api.go:111	127.0.0.1 - - [03/Jan/2026:15:04:01 +0000] "GET /pins/QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc?local=false HTTP/1.1" 200 1672
+
+--- cluster-lab ---
+2026-01-03T15:03:33.951Z	INFO	restapi	common/api.go:454	RESTAPI (HTTP): /ip4/0.0.0.0/tcp/9094
+2026-01-03T15:03:33.951Z	INFO	pinsvcapi	common/api.go:454	PINSVCAPI (HTTP): /ip4/127.0.0.1/tcp/9097
+2026-01-03T15:03:33.951Z	INFO	ipfsproxy	ipfsproxy/ipfsproxy.go:336	IPFS Proxy: /ip4/127.0.0.1/tcp/9095 -> /ip4/127.0.0.1/tcp/5001
+2026-01-03T15:03:33.951Z	INFO	crdt	go-ds-crdt@v0.6.7/migrations.go:69	CRDT database format v1
+2026-01-03T15:03:33.951Z	INFO	crdt	go-ds-crdt@v0.6.7/crdt.go:300	crdt Datastore created. Number of heads: 1. Current max-height: 3. Dirty: false
+2026-01-03T15:03:33.952Z	INFO	crdt	crdt/consensus.go:320	'trust all' mode enabled. Any peer in the cluster can modify the pinset.
+2026-01-03T15:03:33.952Z	INFO	cluster	ipfs-cluster/cluster.go:792	Cluster Peers (without including ourselves):
+2026-01-03T15:03:33.952Z	INFO	cluster	ipfs-cluster/cluster.go:799	    - 12D3KooWEAruWpBLrtAUsEsRLBDSTQzmQDdShAXH62x8RtzScgv8
+2026-01-03T15:03:33.952Z	INFO	cluster	ipfs-cluster/cluster.go:804	Waiting for IPFS to be ready...
+2026-01-03T15:03:33.953Z	INFO	crdt	go-ds-crdt@v0.6.7/crdt.go:510	store is marked clean. No need to repair
+2026-01-03T15:03:33.959Z	INFO	cluster	ipfs-cluster/cluster.go:813	IPFS is ready. Peer ID: 12D3KooWCHiVjScsQwfk9F55N6KCA3HC9WS4VMRNxjCVnqMTPX2T
+2026-01-03T15:03:33.959Z	INFO	cluster	ipfs-cluster/cluster.go:821	** IPFS Cluster is READY **
+2026-01-03T15:03:54.576Z	INFO	crdt	crdt/consensus.go:245	new pin added: Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz
+2026-01-03T15:03:54.592Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz
+2026-01-03T15:03:55.081Z	INFO	crdt	crdt/consensus.go:245	new pin added: QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc
+2026-01-03T15:03:55.092Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc
+2026-01-03T15:03:56.204Z	INFO	cluster	ipfs-cluster/cluster.go:851	shutting down Cluster
+2026-01-03T15:03:56.204Z	INFO	restapi	common/api.go:495	stopping Cluster API
+2026-01-03T15:03:56.204Z	INFO	pinsvcapi	common/api.go:495	stopping Cluster API
+2026-01-03T15:03:56.204Z	INFO	ipfsproxy	ipfsproxy/ipfsproxy.go:302	stopping IPFS Proxy
+2026-01-03T15:03:56.205Z	INFO	crdt	crdt/consensus.go:350	stopping Consensus component
+2026-01-03T15:03:56.205Z	INFO	monitor	pubsubmon/pubsubmon.go:192	stopping Monitor
+2026-01-03T15:03:56.205Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:325	stopping IPFS Connector
+2026-01-03T15:03:56.205Z	INFO	pintracker	stateless/stateless.go:270	stopping StatelessPinTracker
+Changing user to ipfs
+ipfs-cluster-service version 1.1.5+git00d3803c3e555d5ec0a25c5bbf5ac7d4e1fa5875
+Found IPFS cluster configuration at /data/ipfs-cluster
+2026-01-03T15:04:07.467Z	INFO	service	ipfs-cluster-service/daemon.go:51	Initializing. For verbose output run with "-l debug". Please wait...
+2026-01-03T15:04:07.479Z	INFO	service	ipfs-cluster-service/daemon.go:279	Datastore backend: pebble
+2026-01-03T15:04:07.479Z	INFO	cluster	ipfs-cluster/clusterhost.go:512	go-libp2p Resource Manager ENABLED: Limits based on max_memory: 1.1 GB, max_fds: 536870908
+--- cluster-redundant ---
+        /ip4/172.18.0.9/tcp/9096/p2p/12D3KooWEAruWpBLrtAUsEsRLBDSTQzmQDdShAXH62x8RtzScgv8
+
+
+2026-01-03T15:01:14.830Z	INFO	restapi	common/api.go:454	RESTAPI (HTTP): /ip4/0.0.0.0/tcp/9094
+2026-01-03T15:01:14.830Z	INFO	pinsvcapi	common/api.go:454	PINSVCAPI (HTTP): /ip4/127.0.0.1/tcp/9097
+2026-01-03T15:01:14.830Z	INFO	ipfsproxy	ipfsproxy/ipfsproxy.go:336	IPFS Proxy: /ip4/127.0.0.1/tcp/9095 -> /ip4/127.0.0.1/tcp/5001
+2026-01-03T15:01:14.831Z	INFO	crdt	go-ds-crdt@v0.6.7/migrations.go:156	Migration v0 to v1 finished (0 elements affected)
+2026-01-03T15:01:14.831Z	INFO	crdt	go-ds-crdt@v0.6.7/migrations.go:69	CRDT database format v1
+2026-01-03T15:01:14.831Z	INFO	crdt	go-ds-crdt@v0.6.7/crdt.go:300	crdt Datastore created. Number of heads: 0. Current max-height: 0. Dirty: false
+2026-01-03T15:01:14.831Z	INFO	crdt	crdt/consensus.go:320	'trust all' mode enabled. Any peer in the cluster can modify the pinset.
+2026-01-03T15:01:14.831Z	INFO	cluster	ipfs-cluster/cluster.go:792	Cluster Peers (without including ourselves):
+2026-01-03T15:01:14.831Z	INFO	cluster	ipfs-cluster/cluster.go:794	    - No other peers
+2026-01-03T15:01:14.831Z	INFO	cluster	ipfs-cluster/cluster.go:804	Waiting for IPFS to be ready...
+2026-01-03T15:01:14.831Z	INFO	crdt	go-ds-crdt@v0.6.7/crdt.go:510	store is marked clean. No need to repair
+2026-01-03T15:01:14.833Z	INFO	cluster	ipfs-cluster/cluster.go:813	IPFS is ready. Peer ID: 12D3KooWNWctZwPFpuxpjssJkrhRemRaniADQMZu2m6PwV2t4yUN
+2026-01-03T15:01:14.833Z	INFO	cluster	ipfs-cluster/cluster.go:821	** IPFS Cluster is READY **
+2026-01-03T15:01:30.923Z	INFO	crdt	crdt/consensus.go:245	new pin added: QmXBr5j27q4x8USCULtYzgpkprzQjt2NfmGTTmTGMpPWjB
+2026-01-03T15:01:30.936Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: QmXBr5j27q4x8USCULtYzgpkprzQjt2NfmGTTmTGMpPWjB
+2026-01-03T15:02:58.298Z	INFO	crdt	crdt/consensus.go:245	new pin added: QmPkEFbkHFac9KKfeo4mBmjzwwGdCoZHKuwVGjJHZcW4J2
+2026-01-03T15:02:58.319Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: QmPkEFbkHFac9KKfeo4mBmjzwwGdCoZHKuwVGjJHZcW4J2
+2026-01-03T15:03:21.763Z	INFO	crdt	crdt/consensus.go:245	new pin added: QmekLu8KWsm7FMfbafeW5m9HpKMHhTqZNWsSfqyQ1VwVY5
+2026-01-03T15:03:21.777Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: QmekLu8KWsm7FMfbafeW5m9HpKMHhTqZNWsSfqyQ1VwVY5
+2026-01-03T15:03:44.832Z	WARN	cluster	ipfs-cluster/cluster.go:500	metric alert for freespace: Peer: 12D3KooWGgWTaCAM8xQx62yg3xU3hKRXxQSFFAEqeqAg7oUAuHky.
+2026-01-03T15:03:44.833Z	WARN	cluster	ipfs-cluster/cluster.go:500	metric alert for tag:group: Peer: 12D3KooWGgWTaCAM8xQx62yg3xU3hKRXxQSFFAEqeqAg7oUAuHky.
+2026-01-03T15:03:44.833Z	WARN	cluster	ipfs-cluster/cluster.go:500	metric alert for pinqueue: Peer: 12D3KooWGgWTaCAM8xQx62yg3xU3hKRXxQSFFAEqeqAg7oUAuHky.
+2026-01-03T15:03:44.833Z	WARN	cluster	ipfs-cluster/cluster.go:500	metric alert for ping: Peer: 12D3KooWGgWTaCAM8xQx62yg3xU3hKRXxQSFFAEqeqAg7oUAuHky.
+2026-01-03T15:03:54.576Z	INFO	crdt	crdt/consensus.go:245	new pin added: Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz
+2026-01-03T15:03:54.596Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz
+2026-01-03T15:03:55.080Z	INFO	crdt	crdt/consensus.go:245	new pin added: QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc
+2026-01-03T15:03:55.093Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc
+--- cluster-replica ---
+        /ip4/127.0.0.1/tcp/9096/p2p/12D3KooWEVeeqUysui5bwXQMnttezVcf9dNMdq7ShiiQ1XnssJ6E
+        /ip4/172.18.0.11/tcp/9096/p2p/12D3KooWEVeeqUysui5bwXQMnttezVcf9dNMdq7ShiiQ1XnssJ6E
+
+
+2026-01-03T15:01:14.811Z	INFO	restapi	common/api.go:454	RESTAPI (HTTP): /ip4/0.0.0.0/tcp/9094
+2026-01-03T15:01:14.811Z	INFO	pinsvcapi	common/api.go:454	PINSVCAPI (HTTP): /ip4/127.0.0.1/tcp/9097
+2026-01-03T15:01:14.811Z	INFO	ipfsproxy	ipfsproxy/ipfsproxy.go:336	IPFS Proxy: /ip4/127.0.0.1/tcp/9095 -> /ip4/127.0.0.1/tcp/5001
+2026-01-03T15:01:14.811Z	INFO	crdt	go-ds-crdt@v0.6.7/migrations.go:156	Migration v0 to v1 finished (0 elements affected)
+2026-01-03T15:01:14.811Z	INFO	crdt	go-ds-crdt@v0.6.7/migrations.go:69	CRDT database format v1
+2026-01-03T15:01:14.811Z	INFO	crdt	go-ds-crdt@v0.6.7/crdt.go:300	crdt Datastore created. Number of heads: 0. Current max-height: 0. Dirty: false
+2026-01-03T15:01:14.811Z	INFO	crdt	crdt/consensus.go:320	'trust all' mode enabled. Any peer in the cluster can modify the pinset.
+2026-01-03T15:01:14.811Z	INFO	cluster	ipfs-cluster/cluster.go:792	Cluster Peers (without including ourselves):
+2026-01-03T15:01:14.811Z	INFO	cluster	ipfs-cluster/cluster.go:794	    - No other peers
+2026-01-03T15:01:14.811Z	INFO	cluster	ipfs-cluster/cluster.go:804	Waiting for IPFS to be ready...
+2026-01-03T15:01:14.813Z	INFO	crdt	go-ds-crdt@v0.6.7/crdt.go:510	store is marked clean. No need to repair
+2026-01-03T15:01:14.814Z	INFO	cluster	ipfs-cluster/cluster.go:813	IPFS is ready. Peer ID: 12D3KooWFzykrEgNBXYdqxiuGLtXqR4UytB2HriFH95zqQVk78b3
+2026-01-03T15:01:14.814Z	INFO	cluster	ipfs-cluster/cluster.go:821	** IPFS Cluster is READY **
+2026-01-03T15:01:30.922Z	INFO	crdt	crdt/consensus.go:245	new pin added: QmXBr5j27q4x8USCULtYzgpkprzQjt2NfmGTTmTGMpPWjB
+2026-01-03T15:01:30.936Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: QmXBr5j27q4x8USCULtYzgpkprzQjt2NfmGTTmTGMpPWjB
+2026-01-03T15:02:58.296Z	INFO	crdt	crdt/consensus.go:245	new pin added: QmPkEFbkHFac9KKfeo4mBmjzwwGdCoZHKuwVGjJHZcW4J2
+2026-01-03T15:02:58.334Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: QmPkEFbkHFac9KKfeo4mBmjzwwGdCoZHKuwVGjJHZcW4J2
+2026-01-03T15:03:21.764Z	INFO	crdt	crdt/consensus.go:245	new pin added: QmekLu8KWsm7FMfbafeW5m9HpKMHhTqZNWsSfqyQ1VwVY5
+2026-01-03T15:03:21.778Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: QmekLu8KWsm7FMfbafeW5m9HpKMHhTqZNWsSfqyQ1VwVY5
+2026-01-03T15:03:44.812Z	WARN	cluster	ipfs-cluster/cluster.go:500	metric alert for tag:group: Peer: 12D3KooWGgWTaCAM8xQx62yg3xU3hKRXxQSFFAEqeqAg7oUAuHky.
+2026-01-03T15:03:44.812Z	WARN	cluster	ipfs-cluster/cluster.go:500	metric alert for pinqueue: Peer: 12D3KooWGgWTaCAM8xQx62yg3xU3hKRXxQSFFAEqeqAg7oUAuHky.
+2026-01-03T15:03:44.812Z	WARN	cluster	ipfs-cluster/cluster.go:500	metric alert for ping: Peer: 12D3KooWGgWTaCAM8xQx62yg3xU3hKRXxQSFFAEqeqAg7oUAuHky.
+2026-01-03T15:03:54.575Z	INFO	crdt	crdt/consensus.go:245	new pin added: Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz
+2026-01-03T15:03:54.596Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz
+2026-01-03T15:03:55.081Z	INFO	crdt	crdt/consensus.go:245	new pin added: QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc
+2026-01-03T15:03:55.094Z	INFO	ipfshttp	ipfshttp/ipfshttp.go:504	IPFS Pin request succeeded: QmeFNRHLKTeRMYmXdKp3uovWtkPFr8X3hRaf7r3kruEuWc
+--- cluster-gateway ---
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+10-listen-on-ipv6-by-default.sh: info: can not modify /etc/nginx/conf.d/default.conf (read-only file system?)
+/docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+/docker-entrypoint.sh: Configuration complete; ready for start up
+2026/01/03 15:01:13 [notice] 1#1: using the "epoll" event method
+2026/01/03 15:01:13 [notice] 1#1: nginx/1.29.4
+2026/01/03 15:01:13 [notice] 1#1: built by gcc 15.2.0 (Alpine 15.2.0) 
+2026/01/03 15:01:13 [notice] 1#1: OS: Linux 6.12.38+kali-amd64
+2026/01/03 15:01:13 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816
+2026/01/03 15:01:13 [notice] 1#1: start worker processes
+2026/01/03 15:01:13 [notice] 1#1: start worker process 21
+2026/01/03 15:01:13 [notice] 1#1: start worker process 22
+172.18.0.1 - - [03/Jan/2026:15:01:30 +0000] "GET /id HTTP/1.1" 401 179 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:01:30 +0000] "GET /id HTTP/1.1" 200 1258 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:01:51 +0000] "GET /id HTTP/1.1" 200 1341 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:01:51 +0000] "GET /peers HTTP/1.1" 200 5161 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:01:51 +0000] "POST /pins/Qm... HTTP/1.1" 400 90 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:01:51 +0000] "GET /pins/Qm... HTTP/1.1" 400 90 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:01:51 +0000] "DELETE /pins/Qm... HTTP/1.1" 400 90 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:02:50 +0000] "GET /id HTTP/1.1" 200 1258 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:02:58 +0000] "POST /pins/QmPkEFbkHFac9KKfeo4mBmjzwwGdCoZHKuwVGjJHZcW4J2 HTTP/1.1" 200 370 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:02:58 +0000] "GET /pins/QmPkEFbkHFac9KKfeo4mBmjzwwGdCoZHKuwVGjJHZcW4J2 HTTP/1.1" 200 1644 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:03:21 +0000] "GET /id HTTP/1.1" 401 179 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:03:21 +0000] "GET /id HTTP/1.1" 200 1258 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:03:54 +0000] "POST /pins/Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz HTTP/1.1" 200 370 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:03:54 +0000] "GET /pins/Qme9DjWdjmZ73bReTCnPDByky2D7j5VEF8MyKF6iV11Taz HTTP/1.1" 200 1615 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:03:54 +0000] "GET /id HTTP/1.1" 401 179 "-" "curl/8.15.0" "-"
+172.18.0.1 - - [03/Jan/2026:15:03:54 +0000] "GET /id HTTP/1.1" 200 1258 "-" "curl/8.15.0" "-"
+cluster-gateway 80/tcp, 0.0.0.0:9443->443/tcp, [::]:9443->443/tcp
+storage-gateway 80/tcp, 0.0.0.0:8443->8443/tcp, :::8443->8443/tcp

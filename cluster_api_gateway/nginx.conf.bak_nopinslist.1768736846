@@ -1,0 +1,74 @@
+events {}
+
+http {
+  # === Security policing (from policy doc) ===
+  # (Cluster API has no big file bodies, but rate/conn/timeouts still apply)
+
+  limit_req_zone  $binary_remote_addr  zone=cluster_api_ratelimit:10m  rate=1r/s;
+  limit_conn_zone $binary_remote_addr  zone=cluster_api_connlimit:10m;
+
+  # return proper status codes when policing triggers
+  limit_req_status 429;
+  limit_conn_status 429;
+
+  client_header_timeout 10s;
+  client_body_timeout   10s;
+  send_timeout          10s;
+  keepalive_timeout      5s;
+
+  proxy_connect_timeout  5s;
+  proxy_read_timeout    60s;
+  proxy_send_timeout    60s;
+  # === end policing ===
+
+  client_max_body_size 0;
+
+  proxy_request_buffering off;
+  proxy_buffering off;
+  proxy_http_version 1.1;
+  proxy_set_header Connection "";
+
+  # Audit logging (optional but recommended)
+  log_format main '$remote_addr - $ssl_client_s_dn - [$time_local] '
+                  '"$request" $status $body_bytes_sent '
+                  '"$http_referer" "$http_user_agent"';
+  access_log /var/log/nginx/access.log main;
+  error_log  /var/log/nginx/error.log warn;
+
+  server {
+    listen 9443 ssl;
+
+    ssl_certificate     /etc/nginx/certs/cluster-api-server.crt;
+    ssl_certificate_key /etc/nginx/certs/cluster-api-server.key;
+
+    # mTLS
+    ssl_client_certificate /etc/nginx/certs/storage-root-ca.crt;
+    ssl_verify_client on;
+
+
+
+    # --- SAFE READ ENDPOINTS ---
+    location = /version { proxy_pass http://ipfs-cluster-lab:9094; }
+    location = /health { proxy_pass http://ipfs-cluster-lab:9094; }
+    location = /id     { proxy_pass http://ipfs-cluster-lab:9094; }
+    location = /peers  { proxy_pass http://ipfs-cluster-lab:9094; }
+
+    # List pins (GET only)
+    location = /pins {
+      limit_except GET { deny all; }
+      proxy_pass http://ipfs-cluster-lab:9094;
+    }
+
+    # Pin status / add / remove on a specific CID (GET/POST/DELETE only)
+    location ~ ^/pins/[A-Za-z0-9]+$ {
+      # per-client policing (writes only)
+      limit_req  zone=cluster_api_ratelimit burst=5 nodelay;
+      limit_conn cluster_api_connlimit 5;
+      limit_except GET POST DELETE { deny all; }
+      proxy_pass http://ipfs-cluster-lab:9094;
+    }
+
+    # Default deny
+    location / { return 403; }
+  }
+}

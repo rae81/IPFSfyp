@@ -1,0 +1,40 @@
+events {}
+
+http {
+  client_max_body_size 512m;
+
+  proxy_request_buffering off;
+  proxy_buffering off;
+  proxy_http_version 1.1;
+  proxy_set_header Connection "";
+
+  server {
+    listen 8443 ssl;
+
+    ssl_certificate     /etc/nginx/certs/ipfs-api-server.crt;
+    ssl_certificate_key /etc/nginx/certs/ipfs-api-server.key;
+
+    # mTLS (only clients signed by Storage Root CA)
+    ssl_client_certificate /etc/nginx/certs/storage-root-ca.crt;
+    ssl_verify_client on;
+
+    # ---- Allow-list only what you need ----
+    # Health/identity
+    location = /api/v0/version { proxy_pass http://ipfs-lab:5001; }
+    location = /api/v0/id      { proxy_pass http://ipfs-lab:5001; }
+
+    # Upload (accept query string like ?pin=false)
+    location ^~ /api/v0/add    { proxy_pass http://ipfs-lab:5001; }
+
+    # Read/download
+    location ^~ /api/v0/cat    { proxy_pass http://ipfs-lab:5001; }
+    location ^~ /api/v0/get    { proxy_pass http://ipfs-lab:5001; }
+
+    # Safe metadata/stat helpers
+    location ^~ /api/v0/stat        { proxy_pass http://ipfs-lab:5001; }
+    location ^~ /api/v0/object/stat { proxy_pass http://ipfs-lab:5001; }
+
+    # Everything else: deny
+    location / { return 403; }
+  }
+}

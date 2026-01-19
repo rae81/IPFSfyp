@@ -1,0 +1,10 @@
+basicConstraints = CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = @alt
+
+[alt]
+DNS.1 = ipfs-api
+DNS.2 = ipfs-gateway
+DNS.3 = localhost
+IP.1  = 127.0.0.1

@@ -1,0 +1,18 @@
+server {
+  listen 443 ssl;
+
+  ssl_certificate     /etc/nginx/pki/cluster-api-server.crt;
+  ssl_certificate_key /etc/nginx/pki/cluster-api-server.key;
+
+  # Require client cert (mTLS)
+  ssl_client_certificate /etc/nginx/pki/cluster-root-ca.crt;
+  ssl_verify_client on;
+  ssl_verify_depth 2;
+
+  location / {
+    proxy_pass http://cluster-court:9094;
+    proxy_set_header Host $host;
+    proxy_set_header X-Client-Verify $ssl_client_verify;
+    proxy_set_header X-Client-DN $ssl_client_s_dn;
+  }
+}

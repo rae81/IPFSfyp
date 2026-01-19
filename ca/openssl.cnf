@@ -1,0 +1,67 @@
+[ req ]
+default_bits       = 4096
+prompt             = no
+default_md         = sha256
+distinguished_name = dn
+x509_extensions    = v3_ca
+
+[ dn ]
+C  = LB
+ST = Beirut
+L  = Beirut
+O  = StorageCA
+OU = IPFS
+CN = storage-root-ca
+
+[ v3_ca ]
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid:always,issuer
+basicConstraints = critical, CA:true
+keyUsage = critical, keyCertSign, cRLSign
+
+[ server_req ]
+default_bits       = 2048
+prompt             = no
+default_md         = sha256
+distinguished_name = server_dn
+req_extensions     = server_ext
+
+[ server_dn ]
+C  = LB
+ST = Beirut
+L  = Beirut
+O  = IPFSStorage
+OU = Gateway
+CN = ipfs-api
+
+[ server_ext ]
+basicConstraints = CA:false
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = @server_alt_names
+
+[ server_alt_names ]
+DNS.1 = ipfs-api
+DNS.2 = ipfs-gateway
+DNS.3 = localhost
+IP.1  = 127.0.0.1
+
+[ client_req ]
+default_bits       = 2048
+prompt             = no
+default_md         = sha256
+distinguished_name = client_dn
+req_extensions     = client_ext
+
+[ client_dn ]
+C  = LB
+ST = Beirut
+L  = Beirut
+O  = JumpServer
+OU = Client
+CN = jumpserver-client
+
+[ client_ext ]
+basicConstraints = CA:false
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = clientAuth
